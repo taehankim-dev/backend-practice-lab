@@ -52,8 +52,8 @@ dependencies {
     testImplementation("org.springframework.modulith:spring-modulith-starter-test")
     
     // 6. Advanced Testing (이직 시 기술적 깊이를 보여줄 도구들)
-    testImplementation("com.tngtech.archunit:archunit-junit5:1.4.0") // 아키텍처 규칙 검증
-    testImplementation("org.awaitility:awaitility:5.0.0") // 가상 스레드 기반 비동기 테스트
+    testImplementation("com.tngtech.archunit:archunit-junit5:1.4.1") // 아키텍처 규칙 검증
+    testImplementation("org.awaitility:awaitility:4.2.2") // 가상 스레드 기반 비동기 테스트
     
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
@@ -65,6 +65,10 @@ dependencyManagement {
 	}
 }
 
+tasks.withType<JavaCompile> {
+	options.encoding = "UTF-8"
+}
+
 tasks.withType<Test> {
-	useJUnitPlatform()
+	systemProperty("file.encoding", "UTF-8")
 }
