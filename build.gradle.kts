@@ -57,6 +57,8 @@ dependencies {
 
     // Testing (JUnit 5 + Mockito + AssertJ가 포함된 통합 테스트 세트)
     testImplementation("org.springframework.boot:spring-boot-starter-test")
+    // Spring Boot 4.0 모듈 분리: @DataJpaTest, @AutoConfigureTestDatabase 어노테이션 포함
+    testImplementation("org.springframework.boot:spring-boot-starter-data-jpa-test")
     testImplementation("org.springframework.modulith:spring-modulith-starter-test")
     
     // Advanced Testing (이직 시 기술적 깊이를 보여줄 도구들)
@@ -67,8 +69,10 @@ dependencies {
     implementation("io.awspring.cloud:spring-cloud-aws-starter")
     implementation("io.awspring.cloud:spring-cloud-aws-secrets-manager")
     
-    
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+
+    // In-memory DB for testing
+    testImplementation("com.h2database:h2")
 }
 
 dependencyManagement {
