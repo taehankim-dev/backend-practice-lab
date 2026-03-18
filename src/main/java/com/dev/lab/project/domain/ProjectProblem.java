@@ -30,4 +30,8 @@ public class ProjectProblem extends BaseTimeEntity {
 
     @Column(columnDefinition = "TEXT")
     private String result;
+
+    public void assignProject(Project project) {
+        this.project = project;
+    }
 }

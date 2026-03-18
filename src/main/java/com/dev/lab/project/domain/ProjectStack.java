@@ -22,4 +22,8 @@ public class ProjectStack extends BaseTimeEntity {
 
     @Column(length = 100)
     private String stackName;
+
+    public void assignProject(Project project) {
+        this.project = project;
+    }
 }

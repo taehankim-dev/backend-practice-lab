@@ -44,4 +44,16 @@ public class Project extends BaseTimeEntity {
     @Builder.Default
     @OneToMany(mappedBy = "project", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<ProjectProblem> problems = new ArrayList<>();
+
+    // 기술 스택 추가 메서드
+    public void addStack(ProjectStack stack) {
+        this.stacks.add(stack);
+        stack.assignProject(this);
+    }
+
+    // 문제 해결 경험 추가 메서드
+    public void addProblem(ProjectProblem problem) {
+        this.problems.add(problem);
+        problem.assignProject(this);
+    }
 }

@@ -55,11 +55,13 @@ dependencies {
     runtimeOnly("org.springframework.modulith:spring-modulith-actuator")
     runtimeOnly("org.springframework.modulith:spring-modulith-observability")
 
-    // Testing (JUnit 5 + Mockito + AssertJ가 포함된 통합 테스트 세트)
+    // Testing (JUnit 5 + Mockito + AssertJ 기반 통합 테스트)
     testImplementation("org.springframework.boot:spring-boot-starter-test")
-    // Spring Boot 4.0 모듈 분리: @DataJpaTest, @AutoConfigureTestDatabase 어노테이션 포함
+    // Spring Boot 4.0 모듈 분리: @WebMvcTest, MockMvc 슬라이스 테스트 포함
+    testImplementation("org.springframework.boot:spring-boot-webmvc-test")
     testImplementation("org.springframework.boot:spring-boot-starter-data-jpa-test")
     testImplementation("org.springframework.modulith:spring-modulith-starter-test")
+
     
     // Advanced Testing (이직 시 기술적 깊이를 보여줄 도구들)
     testImplementation("com.tngtech.archunit:archunit-junit5:1.4.1") // 아키텍처 규칙 검증
@@ -88,4 +90,6 @@ tasks.withType<JavaCompile> {
 
 tasks.withType<Test> {
 	systemProperty("file.encoding", "UTF-8")
+    jvmArgs("-XX:+EnableDynamicAgentLoading")
+    useJUnitPlatform()
 }
