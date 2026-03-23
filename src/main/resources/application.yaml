@@ -8,7 +8,7 @@ spring:
     driver-class-name: com.mysql.cj.jdbc.Driver
   jpa:
     hibernate:
-      ddl-auto: validate
+      ddl-auto: update
     show-sql: true
     properties:
       hibernate:
@@ -19,10 +19,15 @@ spring:
       region:
         static: ap-northeast-2
       credentials:
-        access-key: dummy
-        secret-key: dummy
+        access-key: ${S3_ACCESS_KEY}
+        secret-key: ${S3_SECRET_KEY}
+      s3:
+        bucket: ${S3_BUCKET_NAME}
 
-
+logging:
+  level:
+    org.springframework.web: DEBUG
+    
 # Java 21 가상 스레드(Virtual Threads) 활용 설정
 threads:
   virtual:

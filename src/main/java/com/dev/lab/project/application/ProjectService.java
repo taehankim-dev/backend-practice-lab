@@ -1,24 +1,25 @@
 package com.dev.lab.project.application;
 
-import java.util.List;
-
 import org.springframework.stereotype.Service;
 
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 import com.dev.lab.project.domain.Project;
 import com.dev.lab.project.domain.ProjectProblem;
 import com.dev.lab.project.domain.ProjectRepository;
 import com.dev.lab.project.domain.ProjectStack;
-import com.dev.lab.project.application.dto.ProjectResponse;
 import com.dev.lab.project.application.dto.ProjectSaveRequest;
+import com.dev.lab.project.infrastructure.S3MarkdownLoader;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 @Transactional
 public class ProjectService {
     private final ProjectRepository projectRepository;
+    private final S3MarkdownLoader s3Loader;
 
     @Transactional
     public Long saveProject(ProjectSaveRequest request) {
@@ -48,9 +49,12 @@ public class ProjectService {
         return project.getId();
     }
 
-    public List<ProjectResponse> getProjectList() {
-        return projectRepository.findAll().stream()
-                .map(ProjectResponse::from)
-                .toList();
+    public String getResumeContent(String fileName) {
+        // 확장자 체크나 보안 필터링 등을 여기서 수행할 수 있습니다.
+        if (!fileName.endsWith(".md")) {
+            throw new IllegalArgumentException("마크다운 파일만 읽을 수 있습니다.");
+        }
+
+        return s3Loader.loadMarkdown(fileName);
     }
 }

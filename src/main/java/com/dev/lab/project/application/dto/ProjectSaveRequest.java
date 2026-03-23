@@ -5,10 +5,10 @@ import jakarta.validation.constraints.NotBlank;
 import java.util.List;
 
 public record ProjectSaveRequest(
-        @NotBlank String title,
+        @NotBlank(message = "프로젝트 제목은 필수입니다.") String title,
         String company,
         String period,
-        String summary,
+        @NotBlank(message = "프로젝트 개요는 필수입니다.") String summary,
         List<String> stacks,
         List<ProblemRequest> problems) {
     public record ProblemRequest(

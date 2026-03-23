@@ -69,6 +69,7 @@ dependencies {
 
     // Spring Cloud AWS (4.0.0-M1 - Spring Boot 4.x 호환)
     implementation("io.awspring.cloud:spring-cloud-aws-starter")
+    implementation("io.awspring.cloud:spring-cloud-aws-starter-s3")
     implementation("io.awspring.cloud:spring-cloud-aws-secrets-manager")
     
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
