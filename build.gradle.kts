@@ -93,4 +93,8 @@ tasks.withType<Test> {
 	systemProperty("file.encoding", "UTF-8")
     jvmArgs("-XX:+EnableDynamicAgentLoading")
     useJUnitPlatform()
+    testLogging {
+        showStandardStreams = true // System.out.println 등 stdout/stderr를 터미널에 그대로 출력
+        events("passed", "failed", "skipped")
+    }
 }
