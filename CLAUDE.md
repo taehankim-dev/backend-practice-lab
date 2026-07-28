@@ -12,8 +12,12 @@
   - `synchronized`, `ReentrantLock`, `AtomicInteger`, `ConcurrentHashMap` 등을 직접 적용/비교
   - `ExecutorService`, `CountDownLatch` 등으로 멀티스레드 환경을 구성해 Race Condition을 재현하고 해결
   - 메모리 객체의 `version` 필드를 이용해 낙관적 락(Optimistic Lock) 메커니즘을 자체 구현하고 검증
-- **2단계: AWS 환경 배포 및 인프라 실습** — EC2, Docker, Nginx 등을 이용한 배포/운영 실습
-- **3단계: Spring Boot 심화 및 백엔드 아키텍처 실습** — 지속적으로 새로운 주제를 추가하며 확장
+
+- **2단계: Spring Boot 심화 및 백엔드 아키텍처 실습** 
+  - 지속적으로 새로운 주제를 추가하며 확장
+
+- **3단계: AWS 환경 배포 및 인프라 실습** 
+  - EC2, Docker, Nginx 등을 이용한 배포/운영 실습
 
 새 단계로 넘어갈 때 이전 단계 코드를 삭제하지 않는다. 각 단계는 독립된 실습 결과물로 누적된다.
 

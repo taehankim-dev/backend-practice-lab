@@ -27,6 +27,7 @@ repositories {
 
 extra["springModulithVersion"] = "2.0.3"
 extra["springCloudAwsVersion"] = "4.0.0-M1"
+extra["testcontainersVersion"] = "1.21.4"
 
 dependencies {
     // Core & Web (Spring Boot 4에서는 WebMvc가 더 경량화되었습니다)
@@ -71,17 +72,26 @@ dependencies {
     implementation("io.awspring.cloud:spring-cloud-aws-starter")
     implementation("io.awspring.cloud:spring-cloud-aws-starter-s3")
     implementation("io.awspring.cloud:spring-cloud-aws-secrets-manager")
-    
+
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 
     // In-memory DB for testing
     testImplementation("com.h2database:h2")
+
+    // Redis (2단계 - 분산 락, 캐싱 실습)
+    implementation("org.springframework.boot:spring-boot-starter-data-redis")
+    implementation("org.redisson:redisson:3.39.0")
+
+    // Testcontainers (테스트 시 Docker로 실제 Redis 컨테이너를 띄워 검증 — 별도 Redis 설치 불필요)
+    testImplementation("org.testcontainers:testcontainers")
+    testImplementation("org.testcontainers:junit-jupiter")
 }
 
 dependencyManagement {
 	imports {
 		mavenBom("org.springframework.modulith:spring-modulith-bom:${property("springModulithVersion")}")
 		mavenBom("io.awspring.cloud:spring-cloud-aws-dependencies:${property("springCloudAwsVersion")}")
+		mavenBom("org.testcontainers:testcontainers-bom:${property("testcontainersVersion")}")
 	}
 }
 
