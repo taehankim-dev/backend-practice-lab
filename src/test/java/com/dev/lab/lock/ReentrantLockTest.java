@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -18,14 +19,17 @@ class ReentrantLockTest {
     void ReentrantLock_적용_시_카운트가_항상_정확하다() throws InterruptedException {
         ReentrantLockCounter counter = new ReentrantLockCounter();
 
-        runConcurrently(THREAD_COUNT, () -> {
+        long elapsed = runConcurrently(THREAD_COUNT, () -> {
             for (int i = 0; i < INCREMENTS_PER_THREAD; i++) {
                 counter.increment();
             }
         });
 
         int actual = counter.getCount();
-        System.out.println("[ReentrantLockCounter] 기대값: " + EXPECTED_COUNT + " / 실제값: " + actual);
+        System.out.println("[ReentrantLockCounter] 기대값: "
+                + EXPECTED_COUNT + " / 실제값: "
+                + actual + " / 소요 시간: "
+                + TimeUnit.NANOSECONDS.toMillis(elapsed) + "ms");
 
         assertThat(actual).isEqualTo(EXPECTED_COUNT);
     }
@@ -61,7 +65,7 @@ class ReentrantLockTest {
         executorService.shutdown();
     }
 
-    private void runConcurrently(int threadCount, Runnable task) throws InterruptedException {
+    private long runConcurrently(int threadCount, Runnable task) throws InterruptedException {
         ExecutorService executorService = Executors.newFixedThreadPool(threadCount);
         CountDownLatch readyLatch = new CountDownLatch(threadCount);
         CountDownLatch startLatch = new CountDownLatch(1);
@@ -82,8 +86,12 @@ class ReentrantLockTest {
         }
 
         readyLatch.await();
+        long start = System.nanoTime();
         startLatch.countDown();
         doneLatch.await();
+        long elapsed = System.nanoTime() - start;
         executorService.shutdown();
+
+        return elapsed;
     }
 }

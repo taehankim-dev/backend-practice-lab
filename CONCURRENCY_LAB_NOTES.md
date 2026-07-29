@@ -288,6 +288,164 @@ B가 먼저 커밋해서 버전이 0 → 1이 되고, A는 커밋 직전 버전 
 
 ---
 
+## 5. 벤치마크 함정 — 무엇을, 언제부터 언제까지 잴 것인가
+
+지금까지는 "정합성"(값이 맞냐 틀리냐)만 봤다. 이번 절은 "속도"를 잴 때 흔히 걸려 넘어지는 두 가지 함정을 다룬다. [practice-guide](practice-guide/day1-concurrency-reverse-engineering.md) 실습으로 `CounterConcurrencyTest`, `ReentrantLockTest`, `AtomicCounterTest`에 소요시간 측정을 직접 추가해보면서 실제로 걸려본 함정들이다.
+
+### Problem 1 — 측정 구간에 "재려는 대상과 무관한 비용"이 섞여 들어간다
+
+세 카운터를 각각 측정해보면 이런 결과가 나온다.
+
+```
+[SynchronizedCounter]    100000/100000, 21ms
+[ReentrantLockCounter]   100000/100000, 12ms
+[AtomicIntCounter]       100000/100000,  4ms
+```
+
+숫자만 보면 "AtomicInteger가 synchronized보다 5배 빠르다"고 결론 내리기 쉽다. 그런데 실제 코드를 보면:
+
+```java
+long start = System.nanoTime();
+
+runConcurrently(THREAD_COUNT, () -> { ... });   // ← 스레드풀 생성 + 100개 스레드 제출 + 준비 대기까지 전부 포함
+
+long elapsed = System.nanoTime() - start;
+```
+
+`runConcurrently()` **호출 전체**를 감쌌기 때문에, 이 시간에는 "락 자체의 비용"뿐 아니라 "스레드 풀을 새로 만들고 100개 스레드를 제출한 뒤 전부 준비될 때까지 기다리는 고정 비용"까지 섞여 있다. 이 고정 비용은 락의 종류와 무관하게 매번 들쭉날쭉하므로, 다시 실행하면 순서가 뒤집힐 수도 있다.
+
+재려는 대상이 "동시 실행 구간의 락 비용"이라면, 측정 구간도 딱 거기까지여야 한다.
+
+```java
+readyLatch.await();          // 여기까지는 준비 단계 — 측정에서 제외
+long start = System.nanoTime();
+startLatch.countDown();      // 모든 스레드 동시 출발
+doneLatch.await();           // 모든 스레드 완료
+long elapsed = System.nanoTime() - start;  // 이 구간만 "실제로 일한 시간"
+```
+
+비유하면, 육상 100m 경기 기록을 잴 때 "선수들이 트랙에 줄 서는 시간"까지 스톱워치에 넣고 재는 것과 같다. 출발 신호(`startLatch.countDown()`)가 울린 순간부터 결승선(`doneLatch.await()`)까지만 재야 그 경기의 진짜 기록이다.
+
+### Before → After — 실제로 고쳐서 비교해본 결과
+
+[CounterConcurrencyTest](src/test/java/com/dev/lab/lock/CounterConcurrencyTest.java)와 [ReentrantLockTest](src/test/java/com/dev/lab/lock/ReentrantLockTest.java)에 처음 소요시간 측정을 추가했을 때는 정확히 이 함정에 걸렸었다.
+
+**Before — 호출부에서 `runConcurrently()` 전체를 감싸는 방식**
+
+```java
+long start = System.nanoTime();
+
+runConcurrently(THREAD_COUNT, () -> {
+    for (int i = 0; i < INCREMENTS_PER_THREAD; i++) {
+        counter.increment();
+    }
+});
+
+long elapsed = System.nanoTime() - start;
+long elapsedMillis = TimeUnit.NANOSECONDS.toMillis(elapsed);
+```
+
+이 `runConcurrently()` 내부를 뜯어보면 왜 문제인지 더 명확해진다.
+
+```java
+private void runConcurrently(int threadCount, Runnable task) throws InterruptedException {
+    ExecutorService executorService = Executors.newFixedThreadPool(threadCount);  // ① 스레드풀 생성
+    CountDownLatch readyLatch = new CountDownLatch(threadCount);
+    CountDownLatch startLatch = new CountDownLatch(1);
+    CountDownLatch doneLatch = new CountDownLatch(threadCount);
+
+    for (int i = 0; i < threadCount; i++) {
+        executorService.submit(...);   // ② 100개 스레드 제출
+    }
+
+    readyLatch.await();      // ③ 100개 스레드가 전부 "준비 완료" 상태가 될 때까지 대기
+    startLatch.countDown();  // ④ 여기서부터가 진짜 "동시 실행" 시작
+    doneLatch.await();       // ⑤ 여기서 끝 — 진짜 측정하려는 구간은 ④~⑤뿐
+    executorService.shutdown();
+}
+```
+
+Before 방식은 `start`를 ①보다도 먼저 찍기 때문에, ①(스레드풀 생성)·②(100개 스레드 제출)·③(준비 대기)까지 전부 "락의 소요 시간"에 섞여 들어간다. 락의 종류와는 무관한, 매번 들쭉날쭉한 고정비용이다.
+
+**After — 측정 자체를 `runConcurrently()` 안으로 옮기고 반환값으로 받는 방식**
+
+```java
+private long runConcurrently(int threadCount, Runnable task) throws InterruptedException {
+    ExecutorService executorService = Executors.newFixedThreadPool(threadCount);
+    CountDownLatch readyLatch = new CountDownLatch(threadCount);
+    CountDownLatch startLatch = new CountDownLatch(1);
+    CountDownLatch doneLatch = new CountDownLatch(threadCount);
+
+    for (int i = 0; i < threadCount; i++) {
+        executorService.submit(() -> {
+            readyLatch.countDown();
+            try {
+                startLatch.await();
+                task.run();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            } finally {
+                doneLatch.countDown();
+            }
+        });
+    }
+
+    readyLatch.await();
+
+    long start = System.nanoTime();     // ← ③ 다음, 준비가 끝난 직후부터
+    startLatch.countDown();
+    doneLatch.await();
+    long elapsed = System.nanoTime() - start;  // ← ⑤ 직후까지만
+
+    executorService.shutdown();
+    return elapsed;
+}
+```
+
+호출부는 `runConcurrently()`가 돌려주는 값을 그대로 쓰면 되니 오히려 더 단순해진다.
+
+```java
+long elapsed = runConcurrently(THREAD_COUNT, () -> {
+    for (int i = 0; i < INCREMENTS_PER_THREAD; i++) {
+        counter.increment();
+    }
+});
+
+System.out.println("... / 소요 시간: " + TimeUnit.NANOSECONDS.toMillis(elapsed) + "ms");
+```
+
+**실제 수치 변화**
+
+같은 테스트를 Before/After 방식으로 각각 돌려서 나온 결과다.
+
+| 구현체 | Before (준비 비용 포함) | After (동시 실행 구간만) |
+|---|---|---|
+| `SynchronizedCounter` | 21ms | 12ms |
+| `ReentrantLockCounter` | 12ms | 5ms |
+| `AtomicIntCounter` | 4ms | 4ms |
+
+측정 구간을 바로잡고 나니 `ReentrantLockCounter`(5ms)가 `SynchronizedCounter`(12ms)보다 확연히 빨라졌고, `AtomicIntCounter`(4ms)와의 격차도 크게 줄었다. Before 수치로 봤을 때의 "ReentrantLock이 synchronized보다 조금 빠른 정도"라는 인상 자체가, 상당 부분 준비 비용이라는 노이즈 때문이었다는 뜻이다. **측정 구간을 어떻게 잡느냐가 결론 자체를 바꿀 수 있다**는 걸 숫자로 확인한 셈이다.
+
+### Problem 2 — JIT 워밍업이 첫 실행을 왜곡한다
+
+같은 실습에서 `AtomicIntCounter`(4ms)보다 `LongAdderCounter`(20ms)가 5배 느리게 나온 적이 있다. `CONCURRENCY_LAB_NOTES.md` 2절에서 다뤘듯 이론상으로는 LongAdder가 밀릴 이유가 없는데도 이런 역전이 나온 이유는, 이 테스트 클래스 안에서 실행 순서가 `PlainIntCounter → LongAdderCounter → AtomicIntCounter`였기 때문이다.
+
+JVM은 시작할 때 모든 코드를 인터프리터로 한 줄씩 실행하다가, 같은 코드 경로가 충분히 여러 번 반복돼야 JIT 컴파일러가 그 부분을 최적화된 기계어로 바꿔치기한다(**JIT 워밍업**). `LongAdderCounter`는 내부적으로 `Cell[]` 배열을 처음 쓸 때 지연 초기화하는데, 이 테스트에서 처음(정확히는 두 번째)으로 실행되는 바람에 "아직 최적화가 덜 된 상태 + 배열 초기화 비용"이 고스란히 측정값에 얹혔을 가능성이 크다.
+
+즉 **단 한 번의 실행 결과, 특히 테스트 스위트에서 먼저 실행된 케이스의 숫자는 그 자체로 신뢰하기 어렵다.** 제대로 비교하려면 같은 코드를 여러 번(워밍업 라운드) 실행해서 워밍업을 태운 뒤, 그다음 실행들의 평균/중앙값을 봐야 한다. 이런 문제를 정면으로 다루는 도구가 JMH(Java Microbenchmark Harness)이고, 지금처럼 JUnit 테스트 안에서 `System.nanoTime()`으로 재는 방식은 "정합성 검증하는 김에 대략적인 감을 잡는" 용도로만 신뢰하는 게 맞다.
+
+### 정리 — 벤치마크를 볼 때 항상 확인할 것
+
+| 확인할 것 | 왜 |
+|---|---|
+| 측정 시작/끝 지점이 재려는 대상과 정확히 일치하는가 | 준비/정리 비용이 섞이면 비교 대상과 무관한 오차가 생긴다 |
+| 같은 프로세스에서 몇 번째로 실행된 코드인가 | 먼저 실행될수록 JIT 워밍업이 덜 된 상태라 불리하게 측정된다 |
+| 한 번만 재고 결론 내리진 않았는가 | 단발성 측정은 노이즈(스레드 스케줄링, GC 등)에 취약하다 |
+
+> **면접 답변 포인트**: "성능 비교 코드를 짤 때 가장 흔한 실수가 측정 구간에 준비 비용을 포함시키는 겁니다. 예를 들어 스레드 풀 생성이나 스레드가 준비될 때까지 기다리는 시간까지 스톱워치에 넣으면, 정작 비교하려던 로직(락 vs CAS)의 차이가 그 노이즈에 묻혀버립니다. 또 JVM은 JIT 워밍업이 있어서 같은 테스트 안에서 먼저 실행된 코드가 불리하게 측정될 수 있습니다. 그래서 저는 정합성 테스트에 곁들이는 수준의 시간 측정은 참고용으로만 쓰고, 실제 성능 비교가 중요한 의사결정이라면 JMH처럼 워밍업 라운드를 분리해주는 도구를 씁니다."
+
+---
+
 ## 한 장 요약
 
 | 기법 | 핵심 아이디어 | 이 랩에서 확인한 것 |
@@ -298,5 +456,6 @@ B가 먼저 커밋해서 버전이 0 → 1이 되고, A는 커밋 직전 버전 
 | LongAdder | 값을 여러 Cell로 쪼개 CAS 충돌 자체를 줄임 | 정확도는 100%, 쓰기 위주 고경합 환경에 유리 |
 | ConcurrentHashMap | 버킷 단위로만 락을 걸어 서로 다른 키는 병렬 처리 | HashMap은 71% 유실, merge() 적용 시 100% 정확 |
 | Optimistic Lock (version) | 미리 막지 않고, 커밋 시점에 버전만 확인 | 버전 불일치 시 예외, 재시도로 최종 정합성 100% 회복 |
+| 벤치마크 함정 | 측정 구간과 JIT 워밍업을 통제하지 않으면 숫자가 결론을 왜곡한다 | 준비 비용 포함 여부로 순위가 바뀌고, 워밍업 안 된 LongAdder가 AtomicInteger보다 느리게 측정됨 |
 
 이 문서는 [CLAUDE.md](CLAUDE.md)의 1단계(동시성/락) 실습 결과를 정리한 것이며, 실제 코드와 테스트는 `com.dev.lab.lock`, `com.dev.lab.concurrent`, `com.dev.lab.optimistic` 패키지에 있다.
