@@ -1,0 +1,18 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5433/practicedb
+    username: postgres
+    password: "1234"
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      # THREAD_COUNT(100)만큼 동시에 트랜잭션을 열기 때문에, 기본 풀 크기(10)로는 커넥션 대기가 길어질 수 있어 넉넉히 잡는다.
+      maximum-pool-size: 20
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: false
+    properties:
+      hibernate:
+        show_sql: false
+        format_sql: false
+        dialect: org.hibernate.dialect.PostgreSQLDialect

@@ -82,6 +82,9 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-data-redis")
     implementation("org.redisson:redisson:3.39.0")
 
+    // PostgreSQL (2단계 - DB 레벨 비관적/낙관적 락 실습)
+    runtimeOnly("org.postgresql:postgresql")
+
     // Testcontainers (테스트 시 Docker로 실제 Redis 컨테이너를 띄워 검증 — 별도 Redis 설치 불필요)
     testImplementation("org.testcontainers:testcontainers")
     testImplementation("org.testcontainers:junit-jupiter")
