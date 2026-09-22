@@ -4,15 +4,15 @@ spring:
     url: jdbc:h2:mem:testdb;MODE=MySQL;DB_CLOSE_DELAY=-1
     driver-class-name: org.h2.Driver
     username: sa
-    password: 
+    password:
   jpa:
     hibernate:
       # 테스트 시에는 스키마를 자동으로 생성하고 삭제
       ddl-auto: create-drop
-    show-sql: true
+    show-sql: false
     properties:
       hibernate:
-        format_sql: true
+        format_sql: false
         # H2 에서 MySQL 문법을 사용하도록 설정.
         dialect: org.hibernate.dialect.H2Dialect
   defer-datasource-initialization: true

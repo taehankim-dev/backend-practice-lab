@@ -66,6 +66,7 @@ com.dev.lab.lock       // synchronized, ReentrantLock 등
 com.dev.lab.concurrent // AtomicInteger, ConcurrentHashMap 등
 com.dev.lab.optimistic // 메모리 기반 Optimistic Lock (version 필드)
 com.dev.lab.aws        // S3, Secrets Manager 연동 (2단계)
+com.dev.lab.scenario   // lab-notes/ScenarioBasedLearning 문서의 장애 시나리오 재현 (하위: scenario.lostupdate, scenario.deadlock 등 시나리오별 패키지)
 ```
 
 새 주제를 추가할 때는 기존 패키지를 확장하기보다 새 하위 패키지를 만든다. 실습 목적상 패키지 간 재사용/공통화는 지양한다.

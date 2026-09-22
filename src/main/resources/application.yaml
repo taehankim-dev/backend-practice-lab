@@ -9,10 +9,10 @@ spring:
   jpa:
     hibernate:
       ddl-auto: update
-    show-sql: true
+    show-sql: false
     properties:
       hibernate:
-        format_sql: true
+        format_sql: false
         dialect: org.hibernate.dialect.MySQLDialect
   cloud:
     aws:
@@ -27,7 +27,7 @@ spring:
 logging:
   level:
     org.springframework.web: DEBUG
-    
+
 # Java 21 가상 스레드(Virtual Threads) 활용 설정
 threads:
   virtual:
