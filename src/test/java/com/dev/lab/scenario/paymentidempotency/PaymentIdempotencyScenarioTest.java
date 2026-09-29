@@ -97,6 +97,31 @@ class PaymentIdempotencyScenarioTest {
         assertThat(fakePgClient.getApproveCallCount()).isEqualTo(1);
     }
 
+    @Test
+    void PENDING_row가_TTL을_초과했는데_PG에도_기록이_없으면_FAILED로_확정한다() {
+        String idempotencyKey = UUID.randomUUID().toString();
+
+        // 주인 인스턴스가 PG 호출조차 하기 전에 죽어버린 상황을 재현한다: PG사에는 이 키로 승인된
+        // 기록이 전혀 없는 채로(fakePgClient.approve를 아예 호출하지 않음), 우리 DB에만 오래된
+        // PENDING row가 남아있다.
+        PaymentAttempt staleAttempt = new PaymentAttempt(idempotencyKey, LocalDateTime.now().minusMinutes(10));
+        paymentAttemptRepository.save(staleAttempt);
+
+        PaymentResult result = idempotentPaymentService.pay(idempotencyKey, AMOUNT);
+
+        System.out.println("[IdempotentPaymentService] TTL 초과 + PG 기록 없음 결과: " + result);
+
+        assertThat(result.status()).isEqualTo(PaymentAttemptStatus.FAILED);
+        assertThat(result.transactionId()).isNull();
+        // PG에 기록이 없음을 확인했을 뿐, 이 메서드가 PG를 새로 호출하며 재시도하지는 않는다.
+        assertThat(fakePgClient.getApproveCallCount()).isZero();
+
+        PaymentAttemptStatus persistedStatus = paymentAttemptRepository.findByIdempotencyKey(idempotencyKey)
+                .orElseThrow()
+                .getStatus();
+        assertThat(persistedStatus).isEqualTo(PaymentAttemptStatus.FAILED);
+    }
+
     private void runConcurrently(int taskCount, Runnable task) throws InterruptedException {
         ExecutorService executorService = Executors.newFixedThreadPool(taskCount);
         CountDownLatch readyLatch = new CountDownLatch(taskCount);
