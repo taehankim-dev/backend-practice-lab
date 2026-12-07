@@ -26,7 +26,6 @@ repositories {
 }
 
 extra["springModulithVersion"] = "2.0.3"
-extra["springCloudAwsVersion"] = "4.0.0-M1"
 extra["testcontainersVersion"] = "1.21.4"
 
 dependencies {
@@ -68,11 +67,6 @@ dependencies {
     testImplementation("com.tngtech.archunit:archunit-junit5:1.4.1") // 아키텍처 규칙 검증
     testImplementation("org.awaitility:awaitility:4.2.2") // 가상 스레드 기반 비동기 테스트
 
-    // Spring Cloud AWS (4.0.0-M1 - Spring Boot 4.x 호환)
-    implementation("io.awspring.cloud:spring-cloud-aws-starter")
-    implementation("io.awspring.cloud:spring-cloud-aws-starter-s3")
-    implementation("io.awspring.cloud:spring-cloud-aws-secrets-manager")
-
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 
     // In-memory DB for testing
@@ -93,7 +87,6 @@ dependencies {
 dependencyManagement {
 	imports {
 		mavenBom("org.springframework.modulith:spring-modulith-bom:${property("springModulithVersion")}")
-		mavenBom("io.awspring.cloud:spring-cloud-aws-dependencies:${property("springCloudAwsVersion")}")
 		mavenBom("org.testcontainers:testcontainers-bom:${property("testcontainersVersion")}")
 	}
 }

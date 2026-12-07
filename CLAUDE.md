@@ -4,7 +4,7 @@
 
 ## 1. Project Overview & Goal
 
-`backend-practice-lab`은 면접 복기 과정에서 드러난 기술적 공백(동시성 제어, 락, AWS 인프라, 백엔드 핵심 개념)을 직접 코드로 구현하고 테스트로 검증하는 **기술 실습실(Lab)**이다. 실무 서비스가 아니라 "개념을 코드로 증명하는 것"이 목적이므로, 완성도보다 개념의 정확한 재현과 검증을 우선한다.
+`backend-practice-lab`은 면접 복기 과정에서 드러난 기술적 공백(동시성 제어, 락, 백엔드 핵심 개념)을 직접 코드로 구현하고 테스트로 검증하는 **기술 실습실(Lab)**이다. 실무 서비스가 아니라 "개념을 코드로 증명하는 것"이 목적이므로, 완성도보다 개념의 정확한 재현과 검증을 우선한다.
 
 ### 학습 단계별 로드맵
 
@@ -16,8 +16,8 @@
 - **2단계: Spring Boot 심화 및 백엔드 아키텍처 실습** 
   - 지속적으로 새로운 주제를 추가하며 확장
 
-- **3단계: AWS 환경 배포 및 인프라 실습** 
-  - EC2, Docker, Nginx 등을 이용한 배포/운영 실습
+- **3단계: Docker 기반 로컬 배포/운영 실습** — AWS 등 실제 클라우드는 쓰지 않는다. 사용자의 데스크탑/노트북에서 Docker Desktop으로만 진행한다. (26.12.07 변경)
+  - Docker, Nginx 등을 이용한 컨테이너 기반 배포/운영 실습
 
 새 단계로 넘어갈 때 이전 단계 코드를 삭제하지 않는다. 각 단계는 독립된 실습 결과물로 누적된다.
 
@@ -28,7 +28,6 @@
 - **Build**: Gradle (Kotlin DSL, `build.gradle.kts`)
 - **DB / Persistence**: Spring Data JPA, MySQL(runtime), 테스트는 H2 in-memory
 - **Cache**: Spring Cache + Caffeine
-- **AWS**: Spring Cloud AWS (S3, Secrets Manager) — 2단계부터 본격 사용
 - **모듈 구조 검증**: Spring Modulith (actuator/observability 포함)
 - **문서화**: springdoc-openapi (webmvc-ui)
 - **관측**: Spring Boot Actuator
@@ -65,11 +64,17 @@
 com.dev.lab.lock       // synchronized, ReentrantLock 등
 com.dev.lab.concurrent // AtomicInteger, ConcurrentHashMap 등
 com.dev.lab.optimistic // 메모리 기반 Optimistic Lock (version 필드)
-com.dev.lab.aws        // S3, Secrets Manager 연동 (2단계)
 com.dev.lab.scenario   // lab-notes/ScenarioBasedLearning 문서의 장애 시나리오 재현 (하위: scenario.lostupdate, scenario.deadlock 등 시나리오별 패키지)
 ```
 
 새 주제를 추가할 때는 기존 패키지를 확장하기보다 새 하위 패키지를 만든다. 실습 목적상 패키지 간 재사용/공통화는 지양한다.
+
+### 3.4 시나리오 학습 하네스
+
+`com.dev.lab.scenario.*`와 `lab-notes/ScenarioBasedLearning/`에 관련된 작업은 레포 루트의 하네스 파일을 따른다. 둘 다 그 자체로 완결된 프롬프트이므로, 새 세션에서 이 작업을 시작할 때는 먼저 해당 파일을 읽는다.
+
+- `ScenarioSkills.md` — `lab-notes/ScenarioBasedLearning/`에 새 장애 시나리오 문서를 추가하는 Q&A 학습(인터뷰어 역할극) 세션용 하네스.
+- `ScenarioBasedLearningSkills.md` — 그 문서들을 `com.dev.lab.scenario.*` 코드로 직접 구현·복습하는 작업용 하네스(힌트 전용 스캐폴딩, 작업 순서, 리뷰 절차 포함).
 
 ## 4. Code Style & Rules
 
