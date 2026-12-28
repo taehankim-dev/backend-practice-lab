@@ -35,13 +35,19 @@
    - **절대 먼저 나서서 고치지 않는다** — "직접 고치겠는지, 대신 반영해줄지" 묻는다. 사용자가 직접 구현하며 배우는 게 이 세션의 목적이기 때문이다.
    - 사용자가 다시 수정해오면 반드시 다시 직접 빌드/테스트로 재검증한다. 한 번에 안 끝날 수 있다는 걸 전제로 반복한다.
 
-6. 리뷰까지 GREEN + 개선사항 없음으로 마무리되면, 다음 번호의 시나리오로 넘어갈지 사용자에게 확인한다.
+6. **복습 노트 기록**: 리뷰까지 GREEN + 개선사항 없음으로 마무리되면, 이번 세션에서 사용자가 **실제로 틀렸던 것**을 해당 시나리오 문서(`lab-notes/ScenarioBasedLearning/<번호>_*.md`) 맨 아래 "## 복습 노트 — 내가 틀렸던 것" 섹션의 "### 코드 (구현 세션)" 소제목 아래에 2~5줄로 추가한다.
+   - 대상: 리뷰에서 지적했던 (a)~(c) 항목과, 사용자가 힌트를 요청했던 지점. 테스트는 통과했지만 의도와 다르게 동작한 버그(예: `Long`을 `==`로 비교, 예외를 삼켜 거짓 성공 반환)를 우선한다. (d) 스타일 지적이나 일반론은 넣지 않는다.
+   - 형식: 코드를 열기 전에 스스로 답해볼 수 있도록 질문 형태로 쓴다. `- **Q. [틀린 지점을 질문으로]** → [왜 틀리는지/어떻게 해야 하는지 1~2줄] (클래스명)` (복습 방법은 `lab-notes/ScenarioBasedLearning/REVIEW_GUIDE.md` 참고)
+   - 섹션이나 소제목이 없으면 새로 만들고, 이미 있으면 그 아래에 덧붙인다. 문서의 다른 섹션은 건드리지 않는다.
+   - 추가한 내용을 사용자에게 보여주고, 빠졌거나 고칠 게 있는지 확인받는다.
+
+7. 다음 번호의 시나리오로 넘어갈지 사용자에게 확인한다.
 
 [주의 사항]
 - `Thread.sleep`으로 타이밍을 흉내내지 않는다. `CountDownLatch`(ready/start/done 3종 latch) + `ExecutorService`(`newFixedThreadPool`) 패턴을 표준 동시성 테스트 하네스로 재사용한다(`com.dev.lab.db.StockConcurrencyTest`, `com.dev.lab.scenario.lostupdate.LostUpdateScenarioTest` 참고).
 - 전역 설정(`WebConfig`, `GlobalExceptionHandler` 등 `com.dev.lab.common.*`)이 시나리오 테스트에 불필요하게 끼어들지 않도록, 가능하면 `@DataJpaTest` + `@Import(필요한 클래스만)`처럼 최소 슬라이스를 쓴다. `@SpringBootTest`는 꼭 필요할 때만 쓴다.
 - `@DataJpaTest`를 프로필 지정 없이 쓰면 기본 `application.yaml`의 MySQL 방언이 딸려 들어와 내장 H2 스키마 생성이 깨질 수 있다 — `@ActiveProfiles("test")`로 `application-test.yaml`의 H2 방언을 명시한다.
-- 문서(`lab-notes/ScenarioBasedLearning/*.md`)와 코드(`com.dev.lab.scenario.*`)는 서로 다른 산출물이다. 문서를 고치거나 완성하는 건 이 하네스의 역할이 아니다 — 그건 `ScenarioSkills.md` 세션의 몫이다.
+- 문서(`lab-notes/ScenarioBasedLearning/*.md`)와 코드(`com.dev.lab.scenario.*`)는 서로 다른 산출물이다. 문서를 고치거나 완성하는 건 이 하네스의 역할이 아니다 — 그건 `ScenarioSkills.md` 세션의 몫이다. **유일한 예외는 진행 방식 6번의 "복습 노트 > 코드 (구현 세션)" 추가**이며, 그 외 본문은 수정하지 않는다.
 
 [시작 방법]
 사용자가 "n번 시나리오 스캐폴딩해줘"라고 하면, `lab-notes/ScenarioBasedLearning/`에서 해당 번호 문서를 찾아 읽고 위 절차 1~4번을 진행한다. 번호를 지정하지 않으면 폴더 안에서 아직 대응하는 `com.dev.lab.scenario.*` 패키지가 없는 것 중 가장 번호가 낮은 문서를 다음 순서로 제안한다.
